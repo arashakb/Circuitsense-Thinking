@@ -236,3 +236,7 @@ class llama2_text_processor_inference:
     def get_func(self, inputs, **kwargs):
         get_func = partial(get_masks_and_position_ids, image_logits_mask=kwargs['image_rope_mask'])
         return get_func
+
+def get_image_processor(image_size):
+    """Stub function for image processor (not needed for reasoning-only pipeline)."""
+    return None

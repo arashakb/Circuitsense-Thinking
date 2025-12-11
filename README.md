@@ -44,7 +44,23 @@ pip install PyMuPDF PySpice readchar httpx
 
 ### Quickstart
 
-Run the end-to-end pipeline via the CLI wrapper in `main.py`.
+For detailed tutorials, see the [tutorials/](tutorials/) directory.
+
+**Quick start for RLC circuit reasoning pipeline:**
+
+```bash
+# See tutorials/QUICKSTART.md for complete workflow
+PYTHONPATH=. python main.py \
+  --note rlc_training_data \
+  --gen_num 100 \
+  --difficulty easy \
+  --symbolic \
+  --rlc_only \
+  --derive_equations \
+  --num_proc 4
+```
+
+**Legacy examples:**
 
 ```bash
 # Example 1: default generation + visualization
@@ -64,8 +80,6 @@ PYTHONPATH=. python main.py \
 # Example 3: get the dataset folder from Example 2
 PYTHONPATH=. python scripts/create_symbolic_equations_dataset.py \
   --input_dir datasets/symbolic_circuits
-
-
 ```
 
 Key outputs are written under `datasets/<note>/`, including `labels.json` and, when enabled, `symbolic_equations.json`.

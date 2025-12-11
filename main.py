@@ -77,12 +77,27 @@ def generate_circuits(paths, args):
     if args.integrator:
         cmd.extend(["--integrator"])
     
-    if getattr(args, 'rlc', False):
+    # Always enforce RLC for this reasoning-focused pipeline
+    if getattr(args, 'rlc_only', True) or getattr(args, 'rlc', False):
         cmd.extend(["--rlc"])
+        print("RLC-only mode: Generating RLC circuits only")
 
                                                
     if getattr(args, 'no_meas', False):
         cmd.extend(["--no-meas"])
+    
+    # Add topology/difficulty filtering if specified
+    if hasattr(args, 'topology') and args.topology:
+        cmd.extend(["--topology", args.topology])
+        print(f"Topology filter: {args.topology}")
+    elif hasattr(args, 'difficulty') and args.difficulty:
+        cmd.extend(["--difficulty", args.difficulty])
+        print(f"Difficulty filter: {args.difficulty}")
+    
+    # Add num_components if specified
+    if hasattr(args, 'num_components') and args.num_components is not None:
+        cmd.extend(["--num_components", str(args.num_components)])
+        print(f"Component count: {args.num_components} RLC components per circuit")
     
     success = run_command(cmd, cwd=str(paths['script_dir']), description="Circuit generation")
     
@@ -232,10 +247,34 @@ Examples:
         help="Generate RLC networks: enforce one AC V source (negative at node 0) and at least one reactive component"
     )
     generation_group.add_argument(
+        "--rlc_only",
+        action="store_true",
+        default=True,
+        help="RLC-only mode: Only generate RLC circuits (default: True for reasoning pipeline)"
+    )
+    generation_group.add_argument(
         "--no-meas",
         dest="no_meas",
         action="store_true",
         help="Hide all probe drawings except those required to control dependent sources"
+    )
+    generation_group.add_argument(
+        "--topology",
+        type=str,
+        choices=['series', 'parallel', 'mesh'],
+        help="Filter generation to specific topology (series=easy, parallel=medium, mesh=hard). Will generate until desired count is reached."
+    )
+    generation_group.add_argument(
+        "--difficulty",
+        type=str,
+        choices=['easy', 'medium', 'hard'],
+        help="Filter generation to specific difficulty level (easy=series, medium=parallel, hard=mesh). Overrides --topology if both specified."
+    )
+    generation_group.add_argument(
+        "--num_components",
+        type=int,
+        default=None,
+        help="Number of RLC components (excluding voltage source) for series/parallel circuits. Default: random"
     )
     
     analysis_group = parser.add_argument_group("Equation Analysis Options")

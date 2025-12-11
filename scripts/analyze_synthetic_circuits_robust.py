@@ -12,6 +12,7 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from convert_netlist_remove_n_nodes import convert_netlist_remove_n_nodes
+from utils.circuit_classifier import classify_rlc_topology, get_difficulty_level
 
 def _multiprocessing_target(queue, func_data):
                                                                             
@@ -489,7 +490,7 @@ def load_circuit_data(data_source, use_converted_netlists=True):
     print(f"Loaded {len(circuits)} circuits (converted N-nodes: {use_converted_netlists})")
     return circuits
 
-def analyze_circuit(netlist, circuit_id):
+def analyze_circuit(netlist, circuit_id, rlc_only=True):
     try:
                                                                          
         cleaned = clean_netlist_for_lcapy(netlist)
@@ -509,6 +510,15 @@ def analyze_circuit(netlist, circuit_id):
         num_inductors = len([line for line in lines if line.startswith('L')])
         num_opamps = len([line for line in lines if line.startswith('E')])
         num_nodes = len(set(node for line in lines for node in line.split()[1:3] if node != '0'))
+        
+        # RLC filtering: skip circuits without reactive components (C or L)
+        if rlc_only and num_capacitors == 0 and num_inductors == 0:
+            print(f"Circuit {circuit_id}: Skipping non-RLC circuit (no capacitors or inductors)")
+            return {
+                'circuit_id': circuit_id,
+                'skipped': True,
+                'reason': 'Non-RLC circuit (no reactive components)'
+            }
         
                                     
         complexity_score = num_components + num_capacitors * 2 + num_inductors * 2 + num_opamps * 3
@@ -560,11 +570,18 @@ def analyze_circuit(netlist, circuit_id):
             print("No components found")
             return {'circuit_id': circuit_id, 'error': 'No components found'}
         
+        # Classify circuit topology
+        topology = classify_rlc_topology(cleaned)
+        difficulty_level = get_difficulty_level(topology, netlist=cleaned)
+        print(f"Circuit topology: {topology} (difficulty: {difficulty_level})")
+        
         result = {
             'circuit_id': circuit_id,
             'cleaned_netlist': cleaned,
             'voltage_sources': voltage_sources,
             'components': components,
+            'topology': topology,
+            'difficulty_level': difficulty_level,
             'transfer_functions': {},
             'nodal_equations': {},
             'complexity_metrics': {
@@ -669,6 +686,9 @@ def main():
                        help='Use converted netlists without N-nodes (default: True)')
     parser.add_argument('--converted_file', 
                        help='Path to JSON file with converted netlists (e.g., symbolic_equations_no_n_nodes.json)')
+    parser.add_argument('--difficulty', type=str, choices=['easy', 'medium', 'hard', 'all'],
+                       default='all',
+                       help='Filter circuits by difficulty level (easy=series, medium=parallel, hard=mesh, all=no filter)')
     args = parser.parse_args()
                              
     if args.converted_file:
@@ -690,6 +710,17 @@ def main():
     
     circuit_items = list(circuits.items())
     
+    if len(circuit_items) == 0:
+        print(f"\n{'='*60}")
+        print("   WARNING: No circuits found in dataset!")
+        print(f"   Data file: {data_file}")
+        print(f"   This may indicate:")
+        print(f"   - Generation failed to produce any circuits")
+        print(f"   - Data file is empty or corrupted")
+        print(f"   - Filter criteria excluded all circuits")
+        print(f"{'='*60}\n")
+        return
+    
     results = []
     successful = 0
     skipped = 0
@@ -699,22 +730,39 @@ def main():
     print(f"Using N-node converted netlists: {args.use_converted_netlists}")
     print(f"Max components limit: {args.max_components} (increased for better success rate)")
     print(f"Fast mode: {'ON' if args.fast_mode else 'OFF'}")
+    print(f"Difficulty filter: {args.difficulty}")
     print(f"Using multiprocessing timeouts for robust analysis")
     print(f"Focus: Clean netlists should improve lcapy compatibility")
                      
     error_types = {}
     for i, (circuit_id, netlist) in enumerate(circuit_items, 1):
         print(f"[{i}/{len(circuit_items)}] Processing {circuit_id}...")
-        result = analyze_circuit(netlist, circuit_id)
+        result = analyze_circuit(netlist, circuit_id, rlc_only=True)
         
         if result is None:
             failed += 1
             print(f"{circuit_id} - Analysis returned None")
+            continue
         elif result.get('skipped', False):
             skipped += 1
             results.append(result)
             reason = result.get('reason', 'Unknown')
             print(f"{circuit_id} - Skipped: {reason}")
+            continue
+        
+        # Filter by difficulty if specified
+        if args.difficulty != 'all':
+            result_difficulty = result.get('difficulty_level', 'hard')
+            if result_difficulty != args.difficulty:
+                skipped += 1
+                results.append({
+                    'circuit_id': circuit_id,
+                    'skipped': True,
+                    'reason': f'Difficulty {result_difficulty} does not match filter {args.difficulty}',
+                    'difficulty_level': result_difficulty
+                })
+                print(f"{circuit_id} - Skipped: Difficulty {result_difficulty} != {args.difficulty}")
+                continue
         elif 'error' in result:
             failed += 1
             results.append(result)
@@ -810,8 +858,12 @@ def main():
     print(f"   Skipped (complex): {skipped}") 
     print(f"   Failed: {failed}")
     print(f"   Timeouts: {timeout_count}")
-    print(f"   Circuit success rate: {successful/len(circuit_items)*100:.1f}%")
-    print(f"   Complexity range: {min_complexity:.1f} - {max_complexity:.1f} (avg: {avg_complexity:.1f})")
+    if len(circuit_items) > 0:
+        print(f"   Circuit success rate: {successful/len(circuit_items)*100:.1f}%")
+        print(f"   Complexity range: {min_complexity:.1f} - {max_complexity:.1f} (avg: {avg_complexity:.1f})")
+    else:
+        print(f"   Circuit success rate: N/A (no circuits to analyze)")
+        print(f"   Complexity range: N/A (no circuits to analyze)")
     print(f"   Used converted netlists: {args.use_converted_netlists}")
     
     if error_types:

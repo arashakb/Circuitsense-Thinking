@@ -44,6 +44,12 @@ try:
 except Exception:
     OpenAIClient = None
 
+# Import COT generator and classifier
+import sys
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from utils.circuit_classifier import classify_rlc_topology, get_difficulty_level
+from utils.cot_generator import generate_difficulty_specific_steps
+
 
 def _b64_image_from_path(image_path: Path) -> Tuple[str, str]:
     ext = image_path.suffix.lower().lstrip('.')
@@ -341,11 +347,19 @@ class SymbolicEquationBenchmark:
         
         image = Image.open(image_path)
         
+        # Load netlist if available
+        netlist = None
+        netlist_path = base_path / f"{question_dir}_netlist.txt"
+        if netlist_path.exists():
+            with open(netlist_path, 'r') as f:
+                netlist = f.read().strip()
+        
         return {
             'question': question,
             'correct_answer': correct_answer,
             'image': image,
-            'image_path': str(image_path)
+            'image_path': str(image_path),
+            'netlist': netlist
         }
     
     def extract_equation_from_response(self, response_text: str) -> Tuple[str, Optional[str]]:
@@ -688,11 +702,37 @@ class SymbolicEquationBenchmark:
             try:
                 model_expr = parse_expr(model_ready, transformations=transformations, evaluate=False, local_dict=local_dict)
                 correct_expr = parse_expr(correct_ready, transformations=transformations, evaluate=False, local_dict=local_dict)
+                
+                # VALIDATION: Check for tuple returns
+                if isinstance(model_expr, tuple):
+                    return False, f"Model answer parsed as tuple: {model_expr}"
+                if isinstance(correct_expr, tuple):
+                    return False, f"Correct answer parsed as tuple: {correct_expr}"
+                
+                # VALIDATION: Check for valid expression types
+                if not isinstance(model_expr, (sp.Expr, sp.Basic)):
+                    return False, f"Model answer is not a valid expression: {type(model_expr)}"
+                if not isinstance(correct_expr, (sp.Expr, sp.Basic)):
+                    return False, f"Correct answer is not a valid expression: {type(correct_expr)}"
+                    
             except Exception as e:
                 # Fallback to sympify if parse_expr fails
                 try:
                     model_expr = sp.sympify(model_ready, locals=local_dict, evaluate=False)
                     correct_expr = sp.sympify(correct_ready, locals=local_dict, evaluate=False)
+                    
+                    # VALIDATION: Check for tuple returns in fallback
+                    if isinstance(model_expr, tuple):
+                        return False, f"Model answer (fallback) parsed as tuple: {model_expr}"
+                    if isinstance(correct_expr, tuple):
+                        return False, f"Correct answer (fallback) parsed as tuple: {correct_expr}"
+                    
+                    # VALIDATION: Check for valid expression types in fallback
+                    if not isinstance(model_expr, (sp.Expr, sp.Basic)):
+                        return False, f"Model answer (fallback) is not a valid expression: {type(model_expr)}"
+                    if not isinstance(correct_expr, (sp.Expr, sp.Basic)):
+                        return False, f"Correct answer (fallback) is not a valid expression: {type(correct_expr)}"
+                        
                 except Exception as ee:
                     return False, f"Parsing error: {str(e)} | Fallback: {str(ee)}"
             
@@ -915,9 +955,63 @@ class SymbolicEquationBenchmark:
             return ""
     
     def evaluate_question(self, question_data: Dict, question_dir: str) -> Dict:
-        """Evaluate a single question using Gemini."""
-        # Enhanced prompt with think/answer format
-        prompt = f"""You are an expert electrical engineer specializing in circuit analysis. Analyze the circuit diagram and solve for the requested symbolic expression.
+        """Evaluate a single question using difficulty-aware COT."""
+        # Determine circuit topology and generate COT steps
+        topology = None
+        difficulty_level = None
+        cot_steps = ""
+        
+        netlist = question_data.get('netlist')
+        if netlist:
+            try:
+                topology = classify_rlc_topology(netlist)
+                difficulty_level = get_difficulty_level(topology, netlist=netlist)
+                
+                # Generate difficulty-specific COT steps
+                circuit_data = {
+                    'components': [],  # Will be extracted from netlist if needed
+                    'voltage_sources': []
+                }
+                cot_steps = generate_difficulty_specific_steps(topology, circuit_data, netlist)
+            except Exception as e:
+                print(f"Warning: Could not classify topology: {e}")
+        
+        # Build prompt with difficulty-aware COT
+        if topology and cot_steps:
+            topology_assessment = f"This circuit has {topology.upper()} topology (difficulty: {difficulty_level.upper()})."
+            prompt = f"""You are an expert electrical engineer specializing in circuit analysis. Analyze the circuit diagram and solve for the requested symbolic expression.
+
+        **Task:** {question_data['question']}
+
+        **Circuit Topology Assessment:**
+        {topology_assessment}
+
+        **Step-by-Step Solution Guide:**
+        {cot_steps}
+
+        **Critical Instructions:**
+        1. Use EXACT component labels as shown in the circuit (e.g., R1, R2, C1, C2, L1, not generic R, C, L)
+        2. For Laplace domain, use lowercase 's' as the complex frequency variable
+        3. Use standard impedances: R for resistors, 1/(s*C) for capacitors, s*L for inductors
+        4. For op-amps: Apply virtual short (V+ = V-) if in negative feedback, use Ad for gain if specified
+        5. Follow the step-by-step guide above based on the circuit topology
+        6. Simplify the final expression to match standard form
+
+        **Response Format:**
+        You MUST structure your response exactly as follows:
+
+        <think>
+        [Show all your reasoning and intermediate steps here, following the topology-specific guide]
+        </think>
+
+        <answer>
+        [Only the final symbolic equation here in the form: H(s) = expression, or Vn1(s) = expression, etc.]
+        </answer>
+
+        Use * for multiplication, / for division, and parentheses for grouping. Keep the answer in simplest form."""
+        else:
+            # Fallback to generic prompt if topology classification fails
+            prompt = f"""You are an expert electrical engineer specializing in circuit analysis. Analyze the circuit diagram and solve for the requested symbolic expression.
 
         **Task:** {question_data['question']}
 

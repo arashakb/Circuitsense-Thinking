@@ -75,7 +75,7 @@ class Qwen2VLEvaluator:
         torch_dtype: torch.dtype = torch.bfloat16,
         use_flash_attention: bool = True,
         temperature: float = 0.1,
-        max_new_tokens: int = 1024,
+        max_new_tokens: int = 4096,
     ):
         """Initialize evaluator.
 
@@ -381,7 +381,7 @@ Use * for multiplication, / for division, and parentheses for grouping. Keep the
                 "thinking_process": None,
             }
 
-    def run_inference_only(self, max_questions: int = 600) -> pd.DataFrame:
+    def run_inference_only(self, max_questions: int) -> pd.DataFrame:
         """Run inference only and save responses to files."""
         # Get all question directories
         question_dirs = [
@@ -511,7 +511,7 @@ Use * for multiplication, / for division, and parentheses for grouping. Keep the
 
         return df
 
-    def run_evaluation_only(self, max_questions: int = 600) -> pd.DataFrame:
+    def run_evaluation_only(self, max_questions: int) -> pd.DataFrame:
         """Run evaluation only on existing saved responses."""
         # Get all question directories
         question_dirs = [
@@ -718,7 +718,7 @@ Use * for multiplication, / for division, and parentheses for grouping. Keep the
 
         return df
 
-    def run_benchmark(self, max_questions: int = 3) -> pd.DataFrame:
+    def run_benchmark(self, max_questions: int) -> pd.DataFrame:
         """Run the full benchmark (inference + evaluation)."""
         # Get all question directories
         question_dirs = [
@@ -893,7 +893,7 @@ def parse_args():
     parser.add_argument(
         "--max_questions",
         type=int,
-        default=600,
+        default=6000,
         help="Maximum number of questions to process",
     )
     parser.add_argument(
@@ -923,7 +923,7 @@ def parse_args():
     parser.add_argument(
         "--max_new_tokens",
         type=int,
-        default=1024,
+        default=8192,
         help="Maximum new tokens to generate",
     )
 

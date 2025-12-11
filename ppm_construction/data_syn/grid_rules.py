@@ -1413,6 +1413,12 @@ class Circuit:
                             add_order += 1
 
         for br in self.branches:
+            # Only check branches that are actually controlled sources (skip if control_measure_label is -1)
+            if br['control_measure_label'] == -1:
+                continue
+            # Only check if branch is a controlled source type
+            if br['type'] not in [TYPE_VCCS, TYPE_VCVS, TYPE_CCCS, TYPE_CCVS]:
+                continue
             tmp = [(b['n1'], b['n2']) for b in self.branches if b['measure_label'] == br['control_measure_label'] and b['measure'] == MEAS_TYPE_VOLTAGE]
             if len(tmp) != 1:
                 print(f"Controlled Source should have one and only one voltage measurement, but got {len(tmp)}, {br['control_measure_label']}")

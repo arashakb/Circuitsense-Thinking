@@ -1,3 +1,30 @@
+# Virtual environments
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# OS / editor noise
+.DS_Store
+.idea/
+.vscode/
+
+# Notebooks and checkpoints
+.ipynb_checkpoints/
+
+# Generated data and outputs
+outputs/
+results/
+ppm_construction/data_syn/data/
+datasets/*_QA/
+*.jsonl
+
+# Logs
+*.log
 # Python
 __pycache__/
 *.py[cod]
@@ -20,12 +47,11 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
+# Virtual Environment
+.venv/
 venv/
-env/
 ENV/
-env.bak/
-venv.bak/
+env/
 
 # IDE
 .vscode/
@@ -34,49 +60,13 @@ venv.bak/
 *.swo
 *~
 
+# Project specific
+datasets/
+outputs/
+results/
+*.json.bak
+*.log
+
 # OS
 .DS_Store
 Thumbs.db
-
-# Project specific
-datasets/*
-*.json
-ppm_construction/data_syn/logs/*.log
-ppm_construction/data_syn/data/*.txt
-TIMEOUT*.md
-test.py
-SEPARATE*
-opamp_visualization*
-equivalence*
-create_equation_derivation*
-backup_rule*
-inference/
-scripts/sctrip*
-results/
-outputs/
-# Temporary files
-*.tmp
-*.temp
-*.log
-*.out
-*.err
-
-# LaTeX auxiliary files
-*.aux
-*.log
-*.out
-*.toc
-*.fdb_latexmk
-*.fls
-*.synctex.gz
-
-
-
-./ppm_construction/data_syn/final_working_bjt_circuit.tex
-./ppm_construction/data_syn/improved_bjt_circuit.tex
-./ppm_construction/data_syn/test_bjt_circuit.tex
-./ppm_construction/data_syn/test_bjt_template.aux
-./ppm_construction/data_syn/test_bjt_template.log  
-./ppm_construction/data_syn/test_bjt_template.tex
-./ppm_construction/test_bjt_1.tex
-./ppm_construction/data_syn/data/*

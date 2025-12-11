@@ -336,7 +336,7 @@ def copy_circuit_image(circuit_id, target_image_path, input_dir):
     print(f"ERROR: No images found at all!")
     return False
 
-def create_symbolic_equations_dataset(input_dir='datasets/mllm_level1_v7'):                   
+def create_symbolic_equations_dataset(input_dir='datasets/mllm_level1_v7', difficulty_filter='all'):                   
     input_dir = Path(input_dir)
     json_file = input_dir / 'symbolic_equations.json'
     if not json_file.exists():
@@ -350,6 +350,7 @@ def create_symbolic_equations_dataset(input_dir='datasets/mllm_level1_v7'):
     dataset_dir = input_dir.parent / f"{input_dir.name}_QA"
     dataset_dir.mkdir(exist_ok=True)
     
+    print(f"Difficulty filter: {difficulty_filter}")
                                  
     results = data.get('results', [])
     question_counter = 1
@@ -363,6 +364,13 @@ def create_symbolic_equations_dataset(input_dir='datasets/mllm_level1_v7'):
     
     for result in results:
         circuit_id = result['circuit_id']
+        
+        # Filter by difficulty if specified
+        if difficulty_filter != 'all':
+            result_difficulty = result.get('difficulty_level', 'hard')
+            if result_difficulty != difficulty_filter:
+                continue  # Skip this circuit
+        
         cleaned_netlist = result.get('cleaned_netlist', '')                         
         transfer_functions = result.get('transfer_functions', {})
         for tf_name, tf_equation in transfer_functions.items():
@@ -461,5 +469,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Create dataset from symbolic equations JSON and images.')
     parser.add_argument('--input_dir', type=str, default='datasets/mllm_level1_v7',
                         help='Directory containing symbolic_equations.json and circuit images')
+    parser.add_argument('--difficulty', type=str, choices=['easy', 'medium', 'hard', 'all'],
+                       default='all',
+                       help='Filter by difficulty level (easy=series, medium=parallel, hard=mesh, all=no filter)')
     args = parser.parse_args()
-    create_symbolic_equations_dataset(input_dir=args.input_dir)
+    create_symbolic_equations_dataset(input_dir=args.input_dir, difficulty_filter=args.difficulty)

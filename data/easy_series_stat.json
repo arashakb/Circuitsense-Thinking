@@ -1,0 +1,124 @@
+{
+    "args": {
+        "note": "v11",
+        "gen_num": 3,
+        "save_path": "./data/easy_series.json",
+        "num_proc": 1,
+        "symbolic": true,
+        "simple_circuits": false,
+        "integrator": false,
+        "rlc": true,
+        "no_meas": false,
+        "topology": "series",
+        "difficulty": "easy",
+        "num_components": 3
+    },
+    "num_nodes": {
+        "mean": 3.0,
+        "std": 0.0,
+        "max": 3.0,
+        "min": 3.0
+    },
+    "num_branches": {
+        "mean": 3.0,
+        "std": 0.0,
+        "max": 3.0,
+        "min": 3.0
+    },
+    "num_resistors": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_capacitors": {
+        "mean": 1.6666666666666667,
+        "std": 0.4714045207910317,
+        "max": 2.0,
+        "min": 1.0
+    },
+    "num_inductors": {
+        "mean": 0.3333333333333333,
+        "std": 0.4714045207910317,
+        "max": 1.0,
+        "min": 0.0
+    },
+    "num_voltage_sources": {
+        "mean": 1.0,
+        "std": 0.0,
+        "max": 1.0,
+        "min": 1.0
+    },
+    "num_current_sources": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_controlled_sources": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_shorts": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_voltage_measurements": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_current_measurements": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamps": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamp_inverting": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamp_noninverting": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamp_buffer": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamp_integrator": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamp_differentiator": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    },
+    "num_opamp_summing": {
+        "mean": 0.0,
+        "std": 0.0,
+        "max": 0.0,
+        "min": 0.0
+    }
+}

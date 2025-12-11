@@ -9,7 +9,7 @@ from sat import mpu, get_args, get_tokenizer
 from sat.training.deepspeed_training import training_main
 from sat.helpers import print_rank0
 from utils.models import FineTuneTrainCogAgentModel
-from utils.utils import llama2_text_processor, llama2_text_processor_inference, get_image_processor, compile_latex
+from utils import llama2_text_processor, llama2_text_processor_inference, compile_latex
 
 from ppm_construction.ft_vlm.evaluate_spice import run_process_with_timeout, process_single_simulation, check_equal_measurements
 
@@ -280,7 +280,7 @@ def forward_step(data_iterator, model, args, timers):
 
     return loss, {'loss': loss}
 
-from utils.utils import ImageLabelsDataset
+from utils import ImageLabelsDataset
 def create_dataset_function(image_processor, text_processor, cross_image_processor, path, args):
                                                                                                                                                                                    
     dataset = ImageLabelsDataset(image_processor, text_processor, args, path, cross_image_processor=cross_image_processor, prompt="Convert the circuit diagram to SPICE code: ")                        
@@ -319,7 +319,7 @@ if __name__ == '__main__':
         
     if args.use_qlora and torch.cuda.is_available():
         model = model.to('cuda')
-    from utils.utils import llama2_tokenizer
+    from utils import llama2_tokenizer
     tokenizer = llama2_tokenizer(args.local_tokenizer, signal_type=args.version)
     image_processor = get_image_processor(args.eva_args["image_size"][0])
     cross_image_processor = get_image_processor(args.cross_image_pix)

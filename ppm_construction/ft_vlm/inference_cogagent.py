@@ -11,7 +11,7 @@ from sat.helpers import print_rank0
 from collections import defaultdict
 from functools import partial
 from utils.models import FineTuneTestCogAgentModel
-from utils.utils import llama2_text_processor, llama2_text_processor_inference, get_image_processor
+from utils import llama2_text_processor, llama2_text_processor_inference
 from utils.dataprocess_utils import compile_latex, pdf2jpg
 import json
 
@@ -292,7 +292,7 @@ def forward_step(data_iterator, model, args, timers):
 
     return loss, {'loss': loss}
 
-from utils.utils import ImageLabelsDataset
+from utils import ImageLabelsDataset
 def create_dataset_function(image_processor, text_processor, cross_image_processor, path, args):
     dataset = ImageLabelsDataset(image_processor, text_processor, args, path, cross_image_processor=cross_image_processor, \
                                 prompt="Convert the circuit diagram to Latex code: ", \
@@ -322,7 +322,7 @@ if __name__ == '__main__':
     model, args = FineTuneTestCogAgentModel.from_pretrained(args.from_pretrained, args, overwrite_args={'model_parallel_size': args.model_parallel_size} if args.model_parallel_size != 1 else {})
     if args.use_qlora and torch.cuda.is_available():
         model = model.to('cuda')
-    from utils.utils import llama2_tokenizer
+    from utils import llama2_tokenizer
     tokenizer = llama2_tokenizer(args.local_tokenizer, signal_type=args.version)
     image_processor = get_image_processor(args.eva_args["image_size"][0])
     cross_image_processor = get_image_processor(args.cross_image_pix)
